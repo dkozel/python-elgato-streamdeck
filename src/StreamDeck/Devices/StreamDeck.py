@@ -13,7 +13,7 @@ from enum import Enum
 from typing import Any, Iterable, TypeVar
 
 from ..Transport.Transport import Transport, TransportError
-
+from StreamDeck import _register_deck, _unregister_deck
 
 class TouchscreenEventType(Enum):
     """
@@ -110,6 +110,12 @@ class StreamDeck(ABC):
             pass
 
         try:
+            if self.is_open():
+                try:
+                    self.reset()
+                except Exception:
+                    pass
+
             self.device.close()
         except (TransportError):
             pass
@@ -243,12 +249,16 @@ class StreamDeck(ABC):
         self._reset_key_stream()
         self._setup_reader(self._read)
 
+        _register_deck(self)
+
     def close(self) -> None:
         """
         Closes the device for input/output.
 
         .. seealso:: See :func:`~StreamDeck.open` for the corresponding open method.
         """
+        _unregister_deck(self)
+
         self.device.close()
 
     def is_open(self) -> bool:
